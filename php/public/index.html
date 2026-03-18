@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIMUPRO PHP Demo</title>
+  <style>
+    body { font-family: Segoe UI, sans-serif; margin: 0; background: #f6f8fb; color: #1a202c; }
+    .wrap { max-width: 900px; margin: 24px auto; padding: 16px; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.08); margin-bottom: 16px; }
+    input, button { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e0; }
+    button { background: #0f62fe; color: #fff; border: none; cursor: pointer; }
+    pre { background: #0b1020; color: #dbe7ff; padding: 12px; border-radius: 8px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>SIMUPRO en PHP</h1>
+      <p>Sin Docker, ejecutando en WAMP.</p>
+      <button id="btnHealth">Probar health</button>
+      <button id="btnProposals">Listar propuestas</button>
+    </div>
+
+    <div class="card">
+      <h2>Login demo</h2>
+      <input id="email" type="email" value="demo@enel.com" />
+      <input id="password" type="password" value="enel2026" />
+      <button id="btnLogin">Login</button>
+    </div>
+
+    <div class="card">
+      <h2>Respuesta</h2>
+      <pre id="out">Esperando acciones...</pre>
+    </div>
+  </div>
+
+  <script>
+    const base = (window.SIMUPRO_API_BASE || new URL('../api', window.location.href).toString()).replace(/\/$/, '');
+    const out = document.getElementById('out');
+
+    function print(data) {
+      out.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    }
+
+    async function call(url, options) {
+      const res = await fetch(url, options);
+      const data = await res.json();
+      if (!res.ok) throw new Error(JSON.stringify(data));
+      return data;
+    }
+
+    document.getElementById('btnHealth').onclick = async () => {
+      try { print(await call(base + '/health.php')); } catch (e) { print(String(e)); }
+    };
+
+    document.getElementById('btnProposals').onclick = async () => {
+      try { print(await call(base + '/proposals/index.php')); } catch (e) { print(String(e)); }
+    };
+
+    document.getElementById('btnLogin').onclick = async () => {
+      try {
+        const body = {
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        };
+        print(await call(base + '/auth/login.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }));
+      } catch (e) {
+        print(String(e));
+      }
+    };
+  </script>
+</body>
+</html>

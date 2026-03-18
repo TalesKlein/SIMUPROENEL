@@ -1,0 +1,85 @@
+# Bitacora de Cambios
+
+## 2026-03-17
+- Se habilito backend NestJS sin Docker con soporte de schema configurable PostgreSQL (`DATABASE_SCHEMA`).
+- Se agrego configuracion base faltante de Nest/TypeScript en `src/backend` para arranque local.
+- Se creo SQL de inicializacion PostgreSQL para schema `SIMUPROENEL`.
+- Se incorporo stack alternativo PHP + MySQL sin Docker en carpeta `php/`:
+  - API base (`health`, `auth/login`, `proposals/index`).
+  - Conexion PDO y configuracion CORS.
+  - Script SQL de inicializacion MySQL.
+  - Pagina de prueba en `php/public/index.html`.
+- Se conecto frontend React principal con API PHP para:
+  - Login real (`php/api/auth/login.php`).
+  - Carga inicial de propuestas desde MySQL.
+- Se agregaron endpoints PHP para persistencia de propuestas:
+  - `php/api/proposals/create.php`.
+  - `php/api/proposals/update-status.php`.
+- Se agrego columna `is_draft` en tabla `proposals` y soporte de borradores en API/frontend.
+- Se validaron flujos HTTP end-to-end de crear propuesta y actualizar estado.
+- Se implemento versionado persistente de propuestas (MySQL + API + React):
+  - Nuevas columnas: `version`, `previous_version_id`.
+  - Nuevo endpoint: `php/api/proposals/create-version.php`.
+  - Integracion en vista de clientes para crear nueva version desde la UI.
+- Se amplió la persistencia de propuestas con campos de negocio:
+  - `address`, `contract_years`, `auto_generation`, `gwh_offered`.
+  - API/React actualizados para crear, listar, versionar y mapear estos campos.
+  - Migracion aplicada en `simupro_php` para columnas nuevas.
+- Se implemento edicion persistente de propuestas:
+  - Nuevo endpoint `php/api/proposals/update.php`.
+  - Integracion en `ClientsView` con seccion de "Edicion Rapida".
+  - Validacion HTTP real de actualizacion de campos en MySQL.
+- Se implemento modo "Editar Version" en formulario principal:
+  - Desde clientes, al editar se crea nueva version y se abre `NewProposalForm` precargado.
+  - El formulario permite actualizar version existente y persistir cambios en MySQL.
+  - Se bloqueo guardado de borrador en modo edicion para evitar inconsistencias.
+- Se agrego historial de cambios por version en detalle de propuesta (`ClientsView`):
+  - Compara version actual vs version previa.
+  - Muestra diferencias de cliente, direccion, contrato, GWh, monto, autogeneracion y estado.
+- Se implementaron 3 mejoras adicionales:
+  - Exportacion de propuesta a PDF (via ventana de impresion) incluyendo historial de cambios.
+  - Filtros avanzados en clientes por estado y por version (todas, vigente, con historial).
+  - Auditoria basica de edicion con `updated_by` y `updated_at` en MySQL/API/UI.
+- Se agrego timeline de auditoria por propuesta:
+  - Nueva tabla `proposal_audit_logs`.
+  - Registro automatico de eventos en crear, versionar, editar y cambio de estado.
+  - Nuevo endpoint `php/api/proposals/audit-log.php`.
+  - Visualizacion del timeline en detalle de propuesta (`ClientsView`).
+- Se agregaron filtros al timeline de auditoria:
+  - Por tipo de evento.
+  - Por rango de fechas (desde/hasta).
+- Se avanzo compatibilidad para Linux + PostgreSQL:
+  - `php/config.php` ahora soporta variables de entorno y `DB_DRIVER`.
+  - `php/db.php` soporta `pgsql`, `search_path` y `lastInsertId` compatible con secuencias.
+  - Se creo `php/sql/init_simupro_pgsql.sql` para bootstrap PostgreSQL.
+  - Se creo `php/LINUX_POSTGRES_DEPLOY.md` con pasos de despliegue.
+  - `src/utils/phpApi.ts` y `php/public/index.html` ahora soportan URL base de API configurable.
+- Se adapto la guia de despliegue Linux al uso real con Apache:
+  - `php/LINUX_POSTGRES_DEPLOY.md` ahora prioriza Apache.
+  - Se agrego VirtualHost ejemplo en `php/deploy/apache-simupro.conf`.
+
+## 2026-03-18
+- Se realizo despliegue en ambiente de testing/desarrollo sobre Linux con Apache + PostgreSQL (sin Docker para runtime de la app PHP).
+- Se instalaron y validaron extensiones PHP requeridas en servidor (`php8.3-pgsql`, `php8.3-mbstring`, `php8.3-xml`, `php8.3-curl`).
+- Se creo y configuro base PostgreSQL de testing:
+  - Usuario: `simupro_app`.
+  - Base: `simupro_php`.
+  - Schema: `simupro`.
+  - Inicializacion ejecutada con `php/sql/init_simupro_pgsql.sql`.
+- Se actualizo CORS en `php/config.php` para permitir origenes de testing/desarrollo en `talesland.org` y `simulador.energprojects.com`.
+- Se corrigio error de runtime en PHP por redeclaracion de funcion en `php/config.php` usando guardia `function_exists`.
+- Se recompilo frontend para path de publicacion en subruta:
+  - Build con base `/SimuProEnel/`.
+  - API base `https://talesland.org/SimuProEnel/php/api`.
+- Se ajusto Apache en `talesland.org` para servir la app en subruta:
+  - Frontend: `https://talesland.org/SimuProEnel/`.
+  - API PHP: `https://talesland.org/SimuProEnel/php/api`.
+  - Reglas SPA fallback activas para React Router.
+- Verificaciones ejecutadas en ambiente testing/desarrollo:
+  - Frontend responde HTTP 200.
+  - `health.php` responde estado `ok`.
+  - Login API funcional con usuario demo.
+  - Listado de propuestas funcional.
+- Nota de control de cambios:
+  - Este despliegue queda marcado como no productivo (testing/desarrollo).
+  - Toda modificacion posterior de infra o app debe registrarse en esta bitacora con fecha, alcance y resultado de validacion.
